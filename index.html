@@ -1,0 +1,776 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>Cosmic Core Incremental</title>
+<style>
+  :root{
+    --bg:#080b18;
+    --panel:#12172b;
+    --panel2:#171e39;
+    --text:#f7f8ff;
+    --muted:#9ca8ca;
+    --accent:#8c7cff;
+    --accent2:#38d6ff;
+    --good:#67f3a3;
+    --gold:#ffd76a;
+    --danger:#ff6785;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0;
+    font-family:Inter,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+    background:
+      radial-gradient(circle at 50% -10%, #272866 0%, transparent 30%),
+      radial-gradient(circle at 100% 30%, #09253c 0%, transparent 25%),
+      var(--bg);
+    color:var(--text);
+    min-height:100vh;
+  }
+  button{font:inherit; color:inherit}
+  .wrap{max-width:1100px;margin:auto;padding:18px}
+  header{
+    display:flex;align-items:center;justify-content:space-between;gap:12px;
+    padding:10px 0 18px;
+  }
+  h1{font-size:clamp(24px,5vw,38px);margin:0}
+  .subtitle{color:var(--muted);font-size:13px;margin-top:4px}
+  .top-stats{display:flex;gap:10px;flex-wrap:wrap;justify-content:flex-end}
+  .pill{
+    background:rgba(255,255,255,.06);
+    border:1px solid rgba(255,255,255,.08);
+    border-radius:999px;padding:8px 12px;font-size:13px
+  }
+  .grid{
+    display:grid;
+    grid-template-columns:minmax(0,1.05fr) minmax(320px,.95fr);
+    gap:16px;
+  }
+  .card{
+    background:linear-gradient(180deg,rgba(24,31,59,.96),rgba(14,19,38,.96));
+    border:1px solid rgba(255,255,255,.08);
+    border-radius:22px;
+    box-shadow:0 18px 55px rgba(0,0,0,.32);
+    overflow:hidden;
+  }
+  .main{padding:24px;min-height:620px;text-align:center;position:relative}
+  .currency{font-size:clamp(42px,9vw,74px);font-weight:900;letter-spacing:-3px;margin-top:30px}
+  .label{color:var(--muted);font-size:14px}
+  .rate{color:var(--good);font-weight:700;margin-top:6px}
+  .core-wrap{height:300px;display:grid;place-items:center;position:relative}
+  .core{
+    width:190px;height:190px;border-radius:50%;border:0;cursor:pointer;
+    background:
+      radial-gradient(circle at 35% 30%, white 0 2%, #c7f8ff 3%, #69ddff 12%, #8d77ff 36%, #4326a0 68%, #130b3a 100%);
+    box-shadow:
+      0 0 20px #77e9ff,
+      0 0 55px rgba(91,97,255,.8),
+      0 0 120px rgba(109,71,255,.45),
+      inset -20px -25px 40px rgba(0,0,0,.28);
+    transition:transform .06s ease,filter .2s;
+    position:relative;
+    -webkit-tap-highlight-color:transparent;
+  }
+  .core::after{
+    content:"";
+    position:absolute;inset:-18px;border-radius:50%;
+    border:2px solid rgba(144,231,255,.22);
+    box-shadow:0 0 25px rgba(97,216,255,.18);
+  }
+  .core:active{transform:scale(.93)}
+  .core:hover{filter:brightness(1.08)}
+  .click-hint{color:var(--muted);font-size:13px}
+  .float{
+    position:fixed;pointer-events:none;font-weight:900;color:white;
+    text-shadow:0 2px 8px rgba(0,0,0,.8);
+    animation:floatUp .8s ease-out forwards;
+    z-index:99;
+  }
+  @keyframes floatUp{to{transform:translateY(-70px) scale(1.15);opacity:0}}
+  .progress-box{
+    background:rgba(255,255,255,.045);border-radius:16px;padding:13px 14px;margin-top:10px;text-align:left
+  }
+  .progress-row{display:flex;justify-content:space-between;gap:10px;font-size:13px;margin-bottom:8px}
+  .bar{height:9px;background:#070b18;border-radius:999px;overflow:hidden}
+  .bar > div{height:100%;width:0;background:linear-gradient(90deg,var(--accent),var(--accent2));transition:width .2s}
+  .tabs{display:flex;gap:6px;padding:10px;background:#0c1123;border-bottom:1px solid rgba(255,255,255,.07);overflow:auto}
+  .tab{
+    flex:1;min-width:80px;border:0;border-radius:12px;background:transparent;padding:10px 8px;cursor:pointer;color:var(--muted);font-weight:700
+  }
+  .tab.active{background:var(--panel2);color:white}
+  .pane{display:none;padding:12px;max-height:660px;overflow:auto}
+  .pane.active{display:block}
+  .shop-item{
+    display:grid;grid-template-columns:50px 1fr auto;gap:11px;align-items:center;
+    background:rgba(255,255,255,.045);
+    border:1px solid rgba(255,255,255,.06);
+    border-radius:16px;padding:12px;margin-bottom:9px;
+  }
+  .icon{width:50px;height:50px;border-radius:14px;display:grid;place-items:center;font-size:26px;background:#0c1124}
+  .item-name{font-weight:800}
+  .item-desc,.owned{font-size:12px;color:var(--muted);margin-top:3px}
+  .buy{
+    border:0;border-radius:12px;padding:10px 11px;min-width:105px;cursor:pointer;
+    background:linear-gradient(135deg,#6f5cff,#3b9cff);font-weight:800;
+  }
+  .buy:disabled{background:#2a3148;color:#737d9f;cursor:not-allowed}
+  .buy.gold{background:linear-gradient(135deg,#ffd56b,#ff9e45);color:#201300}
+  .buy.green{background:linear-gradient(135deg,#6cf0a5,#2fbf82);color:#062a18}
+  .section-title{font-size:18px;font-weight:900;margin:8px 4px 12px}
+  .prestige-box{padding:8px 4px;text-align:center}
+  .prestige-big{font-size:42px;font-weight:900;color:var(--gold);margin:18px 0 4px}
+  .prestige-btn{border:0;border-radius:16px;padding:15px 18px;font-weight:900;width:100%;cursor:pointer;background:linear-gradient(135deg,#ffe27a,#ff9f45);color:#241400}
+  .ach{
+    display:flex;gap:12px;align-items:center;background:rgba(255,255,255,.04);
+    border:1px solid rgba(255,255,255,.06);border-radius:14px;padding:12px;margin-bottom:8px
+  }
+  .ach.locked{opacity:.48;filter:grayscale(.75)}
+  .ach .badge{font-size:28px}
+  .footer-row{display:flex;gap:8px;margin-top:16px;justify-content:center;flex-wrap:wrap}
+  .small-btn{border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.05);border-radius:11px;padding:8px 11px;cursor:pointer;color:var(--muted)}
+  .toast{
+    position:fixed;left:50%;bottom:28px;transform:translateX(-50%) translateY(30px);
+    background:#161d35;border:1px solid rgba(255,255,255,.12);padding:12px 16px;border-radius:13px;
+    opacity:0;pointer-events:none;transition:.25s;z-index:100;box-shadow:0 10px 30px #0007;
+  }
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+  @media(max-width:780px){
+    .wrap{padding:10px}
+    header{align-items:flex-start}
+    .grid{grid-template-columns:1fr}
+    .main{min-height:520px;padding:16px}
+    .core-wrap{height:250px}
+    .core{width:165px;height:165px}
+    .shop-item{grid-template-columns:46px 1fr auto}
+    .icon{width:46px;height:46px}
+    .buy{min-width:92px;font-size:12px;padding:9px 8px}
+  }
+
+  .owner-trigger{
+    position:fixed;right:12px;bottom:12px;width:42px;height:42px;border-radius:50%;
+    border:1px solid rgba(255,255,255,.08);background:rgba(15,20,40,.72);
+    color:#7d87a8;opacity:.35;cursor:pointer;z-index:90;font-size:18px;
+    backdrop-filter:blur(8px);
+  }
+  .owner-trigger:hover{opacity:1;color:white}
+  .admin-overlay{
+    position:fixed;inset:0;background:rgba(2,4,12,.82);display:none;align-items:center;
+    justify-content:center;padding:16px;z-index:200;backdrop-filter:blur(8px);
+  }
+  .admin-overlay.show{display:flex}
+  .admin-modal{
+    width:min(720px,100%);max-height:88vh;overflow:auto;
+    background:linear-gradient(180deg,#171d38,#0e1328);
+    border:1px solid rgba(255,255,255,.12);border-radius:22px;padding:18px;
+    box-shadow:0 25px 80px rgba(0,0,0,.6);
+  }
+  .admin-head{display:flex;justify-content:space-between;align-items:center;gap:12px}
+  .admin-title{font-size:23px;font-weight:900}
+  .admin-close{border:0;background:#242c49;border-radius:10px;padding:8px 11px;cursor:pointer}
+  .admin-lock{
+    text-align:center;padding:22px 8px 10px
+  }
+  .admin-input{
+    width:100%;background:#090e20;color:white;border:1px solid rgba(255,255,255,.12);
+    border-radius:12px;padding:12px;font:inherit;outline:none;
+  }
+  .admin-grid{
+    display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:14px
+  }
+  .admin-card{
+    background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.07);
+    border-radius:16px;padding:13px
+  }
+  .admin-card h3{margin:0 0 9px;font-size:15px}
+  .admin-row{display:flex;gap:8px;align-items:center}
+  .admin-row .admin-input{flex:1}
+  .admin-btn{
+    border:0;border-radius:11px;padding:10px 12px;cursor:pointer;font-weight:800;
+    background:linear-gradient(135deg,#8c7cff,#38a8ff);white-space:nowrap
+  }
+  .admin-btn.gold{background:linear-gradient(135deg,#ffe176,#ff9c49);color:#241400}
+  .admin-btn.green{background:linear-gradient(135deg,#61eca1,#22bd7b);color:#062718}
+  .admin-btn.red{background:linear-gradient(135deg,#ff6c83,#d9375d)}
+  .admin-full{width:100%;margin-top:8px}
+  .admin-status{font-size:12px;color:var(--muted);margin-top:8px}
+  @media(max-width:600px){.admin-grid{grid-template-columns:1fr}}
+
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>🌌 Cosmic Core</h1>
+      <div class="subtitle">Harvest energy. Automate the universe. Ascend beyond it.</div>
+    </div>
+    <div class="top-stats">
+      <div class="pill">⭐ Ascensions: <b id="ascensions">0</b></div>
+      <div class="pill">💠 Shards: <b id="shards">0</b></div>
+    </div>
+  </header>
+
+  <div class="grid">
+    <section class="card main">
+      <div class="label">COSMIC ENERGY</div>
+      <div class="currency" id="energy">0</div>
+      <div class="rate" id="rate">+0 / sec</div>
+
+      <div class="core-wrap">
+        <button id="core" class="core" aria-label="Harvest Cosmic Energy"></button>
+      </div>
+      <div class="click-hint">Tap the core to harvest <b id="clickPower">1</b> energy</div>
+
+      <div class="progress-box">
+        <div class="progress-row">
+          <span>Next Cosmic Milestone</span>
+          <span id="milestoneText">0 / 100</span>
+        </div>
+        <div class="bar"><div id="milestoneBar"></div></div>
+      </div>
+
+      <div class="footer-row">
+        <button class="small-btn" id="saveBtn">💾 Save</button>
+        <button class="small-btn" id="exportBtn">📋 Export Save</button>
+        <button class="small-btn" id="resetBtn">🗑 Reset</button>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="tabs">
+        <button class="tab active" data-tab="generators">Generators</button>
+        <button class="tab" data-tab="upgrades">Upgrades</button>
+        <button class="tab" data-tab="ascend">Ascend</button>
+        <button class="tab" data-tab="achievements">Awards</button>
+      </div>
+
+      <div class="pane active" id="generatorsPane">
+        <div class="section-title">Energy Generators</div>
+        <div id="generatorList"></div>
+      </div>
+
+      <div class="pane" id="upgradesPane">
+        <div class="section-title">Permanent This Run</div>
+        <div id="upgradeList"></div>
+      </div>
+
+      <div class="pane" id="ascendPane">
+        <div class="prestige-box">
+          <div class="section-title">Cosmic Ascension</div>
+          <div class="label">Reset your run to earn permanent Cosmic Shards.</div>
+          <div class="prestige-big">+<span id="shardGain">0</span> 💠</div>
+          <div class="label" id="ascensionHint">Reach 100,000 lifetime energy to ascend.</div>
+          <div style="height:18px"></div>
+          <button class="prestige-btn" id="ascendBtn">ASCEND</button>
+          <div class="progress-box" style="margin-top:14px">
+            <div class="progress-row"><span>Shard Bonus</span><b id="shardBonus">x1.00</b></div>
+            <div class="label">Every Cosmic Shard permanently boosts all energy production by 10%.</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="pane" id="achievementsPane">
+        <div class="section-title">Achievements</div>
+        <div id="achievementList"></div>
+      </div>
+    </section>
+  </div>
+</div>
+
+
+<button id="ownerTrigger" class="owner-trigger" title="Owner Access">⚙️</button>
+
+<div id="adminOverlay" class="admin-overlay">
+  <div class="admin-modal">
+    <div class="admin-head">
+      <div>
+        <div class="admin-title">👑 Owner Admin Panel</div>
+        <div class="subtitle">Private controls for the game owner.</div>
+      </div>
+      <button id="adminClose" class="admin-close">✕</button>
+    </div>
+
+    <div id="adminLock" class="admin-lock">
+      <div style="font-size:44px;margin-bottom:10px">🔐</div>
+      <div style="font-weight:900;font-size:18px;margin-bottom:8px">Owner Verification</div>
+      <div class="label" style="margin-bottom:12px">Enter the owner passcode.</div>
+      <div class="admin-row">
+        <input id="adminPassword" class="admin-input" type="password" placeholder="Owner passcode" />
+        <button id="adminUnlock" class="admin-btn">Unlock</button>
+      </div>
+      <div id="adminLoginStatus" class="admin-status"></div>
+    </div>
+
+    <div id="adminControls" style="display:none">
+      <div class="admin-grid">
+        <div class="admin-card">
+          <h3>⚡ Give Energy</h3>
+          <div class="admin-row">
+            <input id="adminEnergy" class="admin-input" type="number" min="0" placeholder="Amount" />
+            <button id="giveEnergy" class="admin-btn">Give</button>
+          </div>
+          <button id="giveHugeEnergy" class="admin-btn gold admin-full">Give 1 Sextillion Energy</button>
+        </div>
+
+        <div class="admin-card">
+          <h3>💠 Give Cosmic Shards</h3>
+          <div class="admin-row">
+            <input id="adminShards" class="admin-input" type="number" min="0" placeholder="Amount" />
+            <button id="giveShards" class="admin-btn">Give</button>
+          </div>
+          <button id="give1000Shards" class="admin-btn gold admin-full">Give 1,000 Shards</button>
+        </div>
+
+        <div class="admin-card">
+          <h3>⭐ Ascensions</h3>
+          <div class="admin-row">
+            <input id="adminAscensions" class="admin-input" type="number" min="0" placeholder="Amount" />
+            <button id="giveAscensions" class="admin-btn">Give</button>
+          </div>
+        </div>
+
+        <div class="admin-card">
+          <h3>🏭 Generators</h3>
+          <div class="admin-row">
+            <input id="adminGenAmount" class="admin-input" type="number" min="1" value="100" />
+            <button id="giveAllGenerators" class="admin-btn green">All +</button>
+          </div>
+          <button id="maxGenerators" class="admin-btn gold admin-full">Set Every Generator to 1,000</button>
+        </div>
+
+        <div class="admin-card">
+          <h3>🧠 Unlocks</h3>
+          <button id="unlockUpgrades" class="admin-btn green admin-full">Unlock All Upgrades</button>
+          <button id="unlockAchievements" class="admin-btn green admin-full">Unlock All Achievements</button>
+        </div>
+
+        <div class="admin-card">
+          <h3>🌌 Ultimate Owner Boost</h3>
+          <button id="giveEverything" class="admin-btn gold admin-full">GIVE ME EVERYTHING</button>
+          <div class="admin-status">Massive energy, shards, ascensions, generators, upgrades, and awards.</div>
+        </div>
+
+        <div class="admin-card">
+          <h3>💾 Admin Save</h3>
+          <button id="adminSave" class="admin-btn admin-full">Save Game Now</button>
+          <button id="adminLogout" class="admin-btn red admin-full">Lock Admin Panel</button>
+        </div>
+
+        <div class="admin-card">
+          <h3>🧹 Run Controls</h3>
+          <button id="resetRunOnly" class="admin-btn red admin-full">Reset Current Run Only</button>
+          <div class="admin-status">Keeps shards, ascensions, and achievements.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="toast" class="toast"></div>
+
+<script>
+const generators = [
+  {id:'spark', name:'Quantum Spark', icon:'✨', baseCost:15, baseRate:0.2, desc:'Tiny particles generate energy.'},
+  {id:'drone', name:'Core Drone', icon:'🤖', baseCost:120, baseRate:1.5, desc:'Autonomous harvesting drones.'},
+  {id:'reactor', name:'Fusion Reactor', icon:'⚛️', baseCost:950, baseRate:11, desc:'Turns matter into raw power.'},
+  {id:'moon', name:'Moon Harvester', icon:'🌙', baseCost:8500, baseRate:80, desc:'Mines cosmic radiation.'},
+  {id:'star', name:'Star Forge', icon:'☀️', baseCost:90000, baseRate:620, desc:'Harnesses an entire star.'},
+  {id:'blackhole', name:'Black Hole Engine', icon:'🕳️', baseCost:1250000, baseRate:5200, desc:'Extracts energy from gravity.'},
+  {id:'galaxy', name:'Galaxy Network', icon:'🌌', baseCost:22000000, baseRate:48000, desc:'Links billions of star systems.'},
+];
+
+const upgrades = [
+  {id:'gloves', name:'Charged Gloves', icon:'🧤', cost:100, desc:'Click power x2', type:'click', mult:2},
+  {id:'focus', name:'Core Focus Lens', icon:'🔷', cost:1500, desc:'Click power x3', type:'click', mult:3},
+  {id:'efficiency', name:'Generator Efficiency', icon:'📈', cost:5000, desc:'All generators x2', type:'all', mult:2},
+  {id:'overdrive', name:'Stellar Overdrive', icon:'🔥', cost:60000, desc:'All generators x3', type:'all', mult:3},
+  {id:'singularity', name:'Singularity Logic', icon:'🧠', cost:900000, desc:'All production x5', type:'all', mult:5},
+  {id:'touchstar', name:'Star-Touched Core', icon:'⭐', cost:5000000, desc:'Click power x25', type:'click', mult:25},
+];
+
+const achievements = [
+  {id:'first', name:'First Light', icon:'🌟', desc:'Harvest 1 energy.', check:s=>s.lifetime>=1},
+  {id:'hundred', name:'Powering Up', icon:'⚡', desc:'Harvest 100 lifetime energy.', check:s=>s.lifetime>=100},
+  {id:'thousand', name:'Core Builder', icon:'🔧', desc:'Own 25 generators.', check:s=>totalGenerators(s)>=25},
+  {id:'million', name:'Millionaire of Energy', icon:'💎', desc:'Harvest 1,000,000 lifetime energy.', check:s=>s.lifetime>=1e6},
+  {id:'factory', name:'Automated Empire', icon:'🏭', desc:'Produce 10,000 energy per second.', check:s=>getRate(s)>=10000},
+  {id:'ascender', name:'Beyond the Core', icon:'🚀', desc:'Ascend once.', check:s=>s.ascensions>=1},
+  {id:'shardlord', name:'Shard Lord', icon:'👑', desc:'Own 100 Cosmic Shards.', check:s=>s.shards>=100},
+];
+
+const defaultState = () => ({
+  energy:0,
+  lifetime:0,
+  allTime:0,
+  clickBase:1,
+  gens:Object.fromEntries(generators.map(g=>[g.id,0])),
+  upgrades:[],
+  shards:0,
+  ascensions:0,
+  achievements:[],
+  lastUpdate:Date.now()
+});
+
+let state = defaultState();
+
+function fmt(n){
+  if(!isFinite(n)) return '∞';
+  if(n < 1000) return n < 10 ? n.toFixed(1).replace('.0','') : Math.floor(n).toLocaleString();
+  const units=['K','M','B','T','Qa','Qi','Sx','Sp','Oc','No','Dc'];
+  let u=-1;
+  while(n>=1000 && u<units.length-1){ n/=1000; u++; }
+  return n.toFixed(n>=100?0:n>=10?1:2).replace(/\.0+$|(\.\d*[1-9])0+$/,'$1')+units[u];
+}
+
+function shardMultiplier(s=state){ return 1 + s.shards*0.10; }
+function upgradeAllMult(s=state){
+  return upgrades.filter(u=>u.type==='all' && s.upgrades.includes(u.id)).reduce((a,u)=>a*u.mult,1);
+}
+function clickPower(s=state){
+  const m=upgrades.filter(u=>u.type==='click' && s.upgrades.includes(u.id)).reduce((a,u)=>a*u.mult,1);
+  return s.clickBase*m*shardMultiplier(s);
+}
+function genRate(g,s=state){ return g.baseRate*s.gens[g.id]*upgradeAllMult(s)*shardMultiplier(s); }
+function getRate(s=state){ return generators.reduce((a,g)=>a+genRate(g,s),0); }
+function totalGenerators(s=state){ return Object.values(s.gens).reduce((a,b)=>a+b,0); }
+function genCost(g){
+  const owned=state.gens[g.id];
+  return Math.floor(g.baseCost*Math.pow(1.15,owned));
+}
+function shardGain(){
+  if(state.lifetime < 100000) return 0;
+  return Math.floor(Math.sqrt(state.lifetime/100000));
+}
+
+function addEnergy(n){
+  state.energy += n;
+  state.lifetime += n;
+  state.allTime += n;
+}
+
+function spawnFloat(x,y,text){
+  const e=document.createElement('div');
+  e.className='float';
+  e.textContent=text;
+  e.style.left=(x-10)+'px';
+  e.style.top=(y-20)+'px';
+  document.body.appendChild(e);
+  setTimeout(()=>e.remove(),800);
+}
+
+document.getElementById('core').addEventListener('pointerdown',e=>{
+  const p=clickPower();
+  addEnergy(p);
+  spawnFloat(e.clientX,e.clientY,'+'+fmt(p));
+  render();
+});
+
+function renderGenerators(){
+  const wrap=document.getElementById('generatorList');
+  wrap.innerHTML='';
+  generators.forEach(g=>{
+    const cost=genCost(g);
+    const rate=genRate(g);
+    const div=document.createElement('div');
+    div.className='shop-item';
+    div.innerHTML=`
+      <div class="icon">${g.icon}</div>
+      <div>
+        <div class="item-name">${g.name}</div>
+        <div class="item-desc">${g.desc}</div>
+        <div class="owned">Owned: <b>${state.gens[g.id]}</b> • +${fmt(rate)}/s</div>
+      </div>
+      <button class="buy" ${state.energy<cost?'disabled':''}>${fmt(cost)} ⚡</button>`;
+    div.querySelector('button').onclick=()=>{
+      if(state.energy>=cost){
+        state.energy-=cost;
+        state.gens[g.id]++;
+        render();
+      }
+    };
+    wrap.appendChild(div);
+  });
+}
+
+function renderUpgrades(){
+  const wrap=document.getElementById('upgradeList');
+  wrap.innerHTML='';
+  upgrades.forEach(u=>{
+    const bought=state.upgrades.includes(u.id);
+    const div=document.createElement('div');
+    div.className='shop-item';
+    div.innerHTML=`
+      <div class="icon">${u.icon}</div>
+      <div>
+        <div class="item-name">${u.name}</div>
+        <div class="item-desc">${u.desc}</div>
+      </div>
+      <button class="buy green" ${bought||state.energy<u.cost?'disabled':''}>${bought?'OWNED':fmt(u.cost)+' ⚡'}</button>`;
+    div.querySelector('button').onclick=()=>{
+      if(!bought && state.energy>=u.cost){
+        state.energy-=u.cost;
+        state.upgrades.push(u.id);
+        toast('Upgrade purchased: '+u.name);
+        render();
+      }
+    };
+    wrap.appendChild(div);
+  });
+}
+
+function checkAchievements(){
+  achievements.forEach(a=>{
+    if(!state.achievements.includes(a.id) && a.check(state)){
+      state.achievements.push(a.id);
+      toast('🏆 Achievement unlocked: '+a.name);
+    }
+  });
+}
+function renderAchievements(){
+  const wrap=document.getElementById('achievementList');
+  wrap.innerHTML='';
+  achievements.forEach(a=>{
+    const unlocked=state.achievements.includes(a.id);
+    const div=document.createElement('div');
+    div.className='ach '+(unlocked?'':'locked');
+    div.innerHTML=`<div class="badge">${a.icon}</div><div><b>${a.name}</b><div class="item-desc">${a.desc}</div></div>`;
+    wrap.appendChild(div);
+  });
+}
+
+function milestone(){
+  const levels=[100,1000,10000,100000,1e6,1e7,1e8,1e9,1e10,1e12,1e15];
+  let next=levels.find(x=>state.lifetime<x) || Math.pow(10,Math.ceil(Math.log10(Math.max(1,state.lifetime))+1));
+  let prev=levels.filter(x=>x<=state.lifetime).pop() || 0;
+  let pct=((state.lifetime-prev)/(next-prev))*100;
+  return {next,prev,pct:Math.max(0,Math.min(100,pct))};
+}
+
+function render(){
+  checkAchievements();
+  document.getElementById('energy').textContent=fmt(state.energy);
+  document.getElementById('rate').textContent='+'+fmt(getRate())+' / sec';
+  document.getElementById('clickPower').textContent=fmt(clickPower());
+  document.getElementById('shards').textContent=fmt(state.shards);
+  document.getElementById('ascensions').textContent=state.ascensions;
+  document.getElementById('shardBonus').textContent='x'+shardMultiplier().toFixed(2);
+
+  const gain=shardGain();
+  document.getElementById('shardGain').textContent=fmt(gain);
+  document.getElementById('ascendBtn').disabled=gain<=0;
+  document.getElementById('ascendBtn').style.opacity=gain<=0?.45:1;
+  document.getElementById('ascensionHint').textContent =
+    gain>0 ? `Ascend now for ${fmt(gain)} permanent shard${gain===1?'':'s'}.` :
+    `Reach 100,000 lifetime energy to ascend. (${fmt(state.lifetime)} / 100K)`;
+
+  const m=milestone();
+  document.getElementById('milestoneText').textContent=fmt(state.lifetime)+' / '+fmt(m.next);
+  document.getElementById('milestoneBar').style.width=m.pct+'%';
+
+  renderGenerators();
+  renderUpgrades();
+  renderAchievements();
+}
+
+document.getElementById('ascendBtn').onclick=()=>{
+  const gain=shardGain();
+  if(gain<=0)return;
+  if(!confirm(`Ascend and reset this run for ${gain} Cosmic Shard${gain===1?'':'s'}?`)) return;
+  const keep={
+    shards:state.shards+gain,
+    ascensions:state.ascensions+1,
+    achievements:[...state.achievements],
+    allTime:state.allTime
+  };
+  state=defaultState();
+  Object.assign(state,keep);
+  save();
+  toast('💠 Ascension complete! Permanent power increased.');
+  render();
+};
+
+document.querySelectorAll('.tab').forEach(btn=>{
+  btn.onclick=()=>{
+    document.querySelectorAll('.tab').forEach(b=>b.classList.remove('active'));
+    document.querySelectorAll('.pane').forEach(p=>p.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById(btn.dataset.tab+'Pane').classList.add('active');
+  };
+});
+
+function save(){
+  state.lastUpdate=Date.now();
+  localStorage.setItem('cosmicCoreSave',JSON.stringify(state));
+}
+function load(){
+  const raw=localStorage.getItem('cosmicCoreSave');
+  if(!raw)return;
+  try{
+    const data=JSON.parse(raw);
+    const fresh=defaultState();
+    state={...fresh,...data,gens:{...fresh.gens,...(data.gens||{})}};
+    const elapsed=Math.min(8*3600,Math.max(0,(Date.now()-(state.lastUpdate||Date.now()))/1000));
+    const offline=getRate()*elapsed;
+    if(offline>1){
+      addEnergy(offline);
+      setTimeout(()=>toast(`Welcome back! Offline earnings: +${fmt(offline)} ⚡`),500);
+    }
+    state.lastUpdate=Date.now();
+  }catch(e){ console.error(e); }
+}
+function toast(msg){
+  const t=document.getElementById('toast');
+  t.textContent=msg;t.classList.add('show');
+  clearTimeout(toast.timer);
+  toast.timer=setTimeout(()=>t.classList.remove('show'),2600);
+}
+
+document.getElementById('saveBtn').onclick=()=>{save();toast('Game saved!')};
+document.getElementById('resetBtn').onclick=()=>{
+  if(confirm('Delete ALL progress, including shards and achievements?')){
+    localStorage.removeItem('cosmicCoreSave');
+    state=defaultState();render();toast('Progress reset.');
+  }
+};
+document.getElementById('exportBtn').onclick=async()=>{
+  const code=btoa(unescape(encodeURIComponent(JSON.stringify(state))));
+  try{
+    await navigator.clipboard.writeText(code);
+    toast('Save code copied to clipboard!');
+  }catch{
+    prompt('Copy your save code:',code);
+  }
+};
+
+
+// ===== OWNER ADMIN PANEL =====
+// Browser-only note: this passcode is stored in the page source and is not server-grade security.
+const OWNER_PASSCODE = "COSMICOWNER777";
+let adminUnlocked = sessionStorage.getItem("cosmicAdminUnlocked") === "yes";
+
+const adminOverlay = document.getElementById("adminOverlay");
+const adminLock = document.getElementById("adminLock");
+const adminControls = document.getElementById("adminControls");
+
+function setAdminView(){
+  adminLock.style.display = adminUnlocked ? "none" : "block";
+  adminControls.style.display = adminUnlocked ? "block" : "none";
+}
+function openAdmin(){
+  setAdminView();
+  adminOverlay.classList.add("show");
+  if(!adminUnlocked) setTimeout(()=>document.getElementById("adminPassword").focus(),100);
+}
+function closeAdmin(){ adminOverlay.classList.remove("show"); }
+
+document.getElementById("ownerTrigger").onclick = openAdmin;
+document.getElementById("adminClose").onclick = closeAdmin;
+adminOverlay.addEventListener("pointerdown", e=>{ if(e.target===adminOverlay) closeAdmin(); });
+
+function tryAdminLogin(){
+  const val=document.getElementById("adminPassword").value;
+  const status=document.getElementById("adminLoginStatus");
+  if(val===OWNER_PASSCODE){
+    adminUnlocked=true;
+    sessionStorage.setItem("cosmicAdminUnlocked","yes");
+    document.getElementById("adminPassword").value="";
+    status.textContent="";
+    setAdminView();
+    toast("👑 Owner access granted.");
+  }else{
+    status.textContent="Incorrect owner passcode.";
+    status.style.color="var(--danger)";
+  }
+}
+document.getElementById("adminUnlock").onclick=tryAdminLogin;
+document.getElementById("adminPassword").addEventListener("keydown",e=>{if(e.key==="Enter")tryAdminLogin()});
+
+function adminNum(id){
+  const n=Number(document.getElementById(id).value);
+  return Number.isFinite(n)&&n>0?n:0;
+}
+function adminRefresh(msg){
+  render(); save(); if(msg) toast(msg);
+}
+
+document.getElementById("giveEnergy").onclick=()=>{
+  const n=adminNum("adminEnergy"); if(!n)return;
+  addEnergy(n); adminRefresh("⚡ Owner gave "+fmt(n)+" energy.");
+};
+document.getElementById("giveHugeEnergy").onclick=()=>{
+  const n=1e21; addEnergy(n); adminRefresh("⚡ 1 Sextillion energy granted.");
+};
+document.getElementById("giveShards").onclick=()=>{
+  const n=Math.floor(adminNum("adminShards")); if(!n)return;
+  state.shards+=n; adminRefresh("💠 "+fmt(n)+" shards granted.");
+};
+document.getElementById("give1000Shards").onclick=()=>{
+  state.shards+=1000; adminRefresh("💠 1,000 shards granted.");
+};
+document.getElementById("giveAscensions").onclick=()=>{
+  const n=Math.floor(adminNum("adminAscensions")); if(!n)return;
+  state.ascensions+=n; adminRefresh("⭐ "+fmt(n)+" ascensions granted.");
+};
+document.getElementById("giveAllGenerators").onclick=()=>{
+  const n=Math.max(1,Math.floor(adminNum("adminGenAmount")||100));
+  generators.forEach(g=>state.gens[g.id]+=n);
+  adminRefresh("🏭 Added "+fmt(n)+" of every generator.");
+};
+document.getElementById("maxGenerators").onclick=()=>{
+  generators.forEach(g=>state.gens[g.id]=Math.max(state.gens[g.id],1000));
+  adminRefresh("🏭 Every generator set to at least 1,000.");
+};
+document.getElementById("unlockUpgrades").onclick=()=>{
+  state.upgrades=upgrades.map(u=>u.id);
+  adminRefresh("🧠 All upgrades unlocked.");
+};
+document.getElementById("unlockAchievements").onclick=()=>{
+  state.achievements=achievements.map(a=>a.id);
+  adminRefresh("🏆 All achievements unlocked.");
+};
+document.getElementById("giveEverything").onclick=()=>{
+  addEnergy(1e30);
+  state.shards=Math.max(state.shards,1000000);
+  state.ascensions=Math.max(state.ascensions,10000);
+  generators.forEach(g=>state.gens[g.id]=Math.max(state.gens[g.id],100000));
+  state.upgrades=upgrades.map(u=>u.id);
+  state.achievements=achievements.map(a=>a.id);
+  adminRefresh("👑 OWNER MAX POWER ACTIVATED.");
+};
+document.getElementById("adminSave").onclick=()=>{save();toast("💾 Owner save complete.")};
+document.getElementById("adminLogout").onclick=()=>{
+  adminUnlocked=false; sessionStorage.removeItem("cosmicAdminUnlocked"); setAdminView();
+  toast("🔒 Admin panel locked.");
+};
+document.getElementById("resetRunOnly").onclick=()=>{
+  if(!confirm("Reset the current run while keeping shards, ascensions, and achievements?"))return;
+  const keep={shards:state.shards,ascensions:state.ascensions,achievements:[...state.achievements],allTime:state.allTime};
+  state=defaultState(); Object.assign(state,keep); adminRefresh("🧹 Current run reset.");
+};
+
+setAdminView();
+
+load();
+render();
+
+let last=performance.now();
+setInterval(()=>{
+  const now=performance.now();
+  const dt=Math.min(.25,(now-last)/1000);
+  last=now;
+  const amount=getRate()*dt;
+  if(amount>0)addEnergy(amount);
+  document.getElementById('energy').textContent=fmt(state.energy);
+  document.getElementById('rate').textContent='+'+fmt(getRate())+' / sec';
+  const m=milestone();
+  document.getElementById('milestoneText').textContent=fmt(state.lifetime)+' / '+fmt(m.next);
+  document.getElementById('milestoneBar').style.width=m.pct+'%';
+},100);
+
+setInterval(()=>{render();save()},3000);
+window.addEventListener('beforeunload',save);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)save()});
+</script>
+</body>
+</html>
